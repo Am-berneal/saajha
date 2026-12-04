@@ -22,7 +22,9 @@
   <a href="docs/IDEA.md">Idea brief</a> ·
   <a href="docs/ARCHITECTURE.md">Agent architecture</a> ·
   <a href="docs/FIELD-RESEARCH.md">Field research</a> ·
-  <a href="docs/DEMO-SCRIPT.md">Demo script</a>
+  <a href="docs/DEMO-SCRIPT.md">Demo script</a> ·
+  <a href="#proof-not-claims-check-it-yourself">Proof</a> ·
+  <a href="#course-corrections-said-publicly">Course corrections</a>
 </p>
 
 ---
@@ -44,18 +46,37 @@ Micro enterprises lose time and profit to compliance paperwork.
 | **Assisted path via JanAI Café** where documents, authentication or presence are needed | Agent routes DSC signing, Udyam updates, GST registration and KYC to the nearest JanAI Café operator | *JanAI Café console* |
 | **Explicit consent, minimum data** | Voice-read consent; bank data off by default; never takes contacts, location, gallery or Aadhaar number | *Consent (first use)* |
 | **Mock integrations disclosed and labelled** | Every simulated GSTN, GSP, TReDS and portal step carries a dashed **SIMULATED** tag; *System status* lists what is real and what is simulated | All screens, *System status* |
-| **Working prototype, measurable AI quality** | Real backend: Gemini extraction with schema validation and fallbacks, rules engine, signed ledger, agent loop, 21 tests, labelled evaluation with a hold-out set | *System status*, *AI monitoring*, *Tamper test* |
+| **Working prototype, measurable AI quality** | Real backend: Gemini extraction with schema validation and fallbacks, rules engine, signed ledger, agent loop, 41 tests (8 known failures kept on purpose), labelled evaluation with a hold-out set | *System status*, *AI monitoring*, *Tamper test* |
 | **Field research first** | Interview plan with owners, buyers, CAs and café operators | [docs/FIELD-RESEARCH.md](docs/FIELD-RESEARCH.md) |
 | **Entrepreneurial: market, model, scale, job creation** | Buyer-paid subscription; Saajha Sathi jobs (~1 per 150 businesses); CAs serve more clients | *Landing → Jobs it creates*, *JanAI Café* |
 
-## The problem
+## The problem, in users' own words
 
-| Time lost | Profit lost |
-|---|---|
-| Writing GST invoices by hand | Late fees and interest on missed returns |
-| Sending bills and statements to the CA | Input tax credit lost in the Invoice Management System (IMS) |
-| Accepting or rejecting purchase bills in IMS | Big buyers dropping vendors who file late |
-| Chasing buyers for payment | Payments 60–90 days late, borrowing at high informal rates |
+We started from complaints, not from a model. Field interviews have **not started yet** ([plan](docs/FIELD-RESEARCH.md)), so every line below comes from public reports, industry bodies and news, linked under [Sources](#sources). Nothing here is our own survey.
+
+| Who is complaining | What they say (paraphrased) | Number |
+|---|---|---|
+| **Recordent, Indian SME Receivables Report 2026** (data from ~1.1 lakh MSMEs, 1M+ transactions) | Small firms already give short credit; the delay comes from buyers' payment discipline, not long credit terms | **73 days** average invoice-to-cash vs the **45-day** legal limit · **82.6%** of invoices on 0–30 day terms · ~**₹3.83 crore** per firm overdue for 360+ days |
+| **Economic Survey 2025-26** | Owners hesitate to take the legal route because they fear losing the buyer | **₹8.1 lakh crore** locked in delayed payments |
+| **India SME Forum**, on the GST Invoice Management System (IMS) | A narrow monthly window, credit notes that must be accepted or rejected at once, a 500-document download cap and no bulk or offline tools; owners on basic accounting software are hit hardest | ~**₹1.5 lakh a year** extra compliance cost (ISF's own estimate) |
+| **FISME**, on IMS | IMS is not truly optional for a small supplier: if the buyer rejects an invoice, the supplier's compliance is hit even if the supplier never opened IMS | — |
+| **MSE owners and associations**, on the 45-day rule (Sec 43B(h), now Sec 37(2)(g)) | Some buyers cancelled orders or shifted to unregistered suppliers; textile and dyeing units reported cancellations | — |
+| **Small traders**, on GST notices | Automated notices ask for documents the government already holds; UPI-data notices in Karnataka pushed some vendors back to cash, and SBI Research warned about exactly that | ~**6,000** UPI-based notices in Karnataka |
+
+### One workflow, before and after
+
+*Illustrative owner, not an interviewed person:* a kurta maker with six workers who sells to three traders.
+
+| Step | Today | With Saajha | Status |
+|---|---|---|---|
+| **Make the bill** | Written by hand, typed up at night or by the CA from photos; GST rate mistakes | Speaks the bill in Hindi; a draft GST invoice is computed by cited rules code; owner confirms | Real code |
+| **Prove delivery** | No written acceptance; later disputes over *when* goods arrived | Buyer taps **Goods received**; both sides sign; the date goes into a hash-chained ledger | Real code |
+| **Know when money is due** | Nobody tracks it; the 45-day clock is invisible | Due date, days left and statutory interest computed from the signed acceptance date (MSMED Sec 15–16) | Real code |
+| **Chase payment** | Awkward phone calls; legal route avoided to protect the relationship | The Munshi agent sends polite reminders, switches channel when one fails, and asks the owner before any interest or legal step | Agent real, delivery simulated |
+| **Buyer's IMS action** | Buyer rejects in IMS; supplier finds out at filing time | Purchase-side pre-matching with accept / pending / reject suggestions | Matcher real, GSTN data simulated |
+| **Monthly filing** | CA chases bills; late fees | GSTR-1 drafted from the ledger; CA approves in a batch | Draft real, filing simulated |
+| **A notice arrives** | Legal English the owner cannot read; panic | Notice explained in Hindi and read aloud | Real in live mode (Gemini) |
+| **Count the cost** | Invisible | Monthly **Compliance Loss Statement**: hours and rupees lost to paperwork | Prototype screen |
 
 ## The insight
 
@@ -91,6 +112,26 @@ Every month the owner gets a **Compliance Loss Statement**: what paperwork cost 
 | Law as versioned, cited rules code | ✅ | ❌ | ❌ |
 | Works on a keypad phone and via JanAI Café | ✅ | ❌ | ❌ |
 | Creates local jobs (Saajha Sathi) | ✅ | ❌ | ❌ |
+
+### Unique features
+
+Built around the 2026 rules (mandatory IMS, the 45-day rule), not around a generic billing app:
+
+| Feature | Why it matters | Status |
+|---|---|---|
+| **Two-party signed acceptance** | The 45-day clock starts from a date both sides signed, so "when did goods arrive?" stops being an argument | Real code (Ed25519 + hash chain) |
+| **Tamper test anyone can run** | Change one rupee in a signed invoice and verification fails, on screen and in a test | Real code |
+| **Law as versioned, cited code** | Every rupee, date and deadline carries a rule ID, legal citation and ruleset version; the AI never computes money | Real code |
+| **Asks instead of guessing** | A missing rate or quantity becomes a question to the owner, not a made-up number | Real code + test |
+| **Approval gate on the agent** | No reminder with interest, no legal step and no data sharing without the owner's tap; a rejected step is never sent | Real code + test |
+| **Buyer-paid model** | The buyer has its own reason to pay (ITC from the supplier's GSTR-1; deduction under Sec 37(2)(g)) | Unvalidated, see [Course corrections](#course-corrections-said-publicly) |
+| **Keypad phone + JanAI Café path** | Missed call and SMS for owners without a smartphone; an operator helps with DSC, KYC and registration | Prototype screens (simulated) |
+
+**Next, not built yet** (listed so nobody mistakes them for features):
+
+- **Deduction-loss alert for the buyer:** on day 40, tell the buyer's accountant which invoices lose their Sec 37(2)(g) deduction in 5 days.
+- **IMS rejection explainer for the supplier:** when a buyer rejects an invoice, tell the owner in Hindi what was rejected and what to fix.
+- **One-tap delayed-payment case:** draft an MSME ODR / Samadhaan application from the signed ledger, sent only after the owner approves.
 
 ## Screenshots
 
@@ -175,20 +216,63 @@ No key? Live mode still works: the backend falls back to the browser's Hindi spe
 | Munshi agent | Plan → tools → per-case memory → channel fallback (WhatsApp → SMS → voice → JanAI Café) → approval gate | `saajha_core/agent.py` |
 | IMS matcher | Purchase-bill matching with accept / pending / reject suggestions | `saajha_core/ims.py` |
 | Evaluation | Labelled Hindi/Hinglish test set + hold-out set, scoring script | `eval/` |
-| Tests | 21 pytest tests: rules, parser, ledger tamper detection, agent recovery and approval gate, mocked Gemini retry/fallback, API | `tests/` |
+| Tests | 41 pytest tests (33 pass, 8 known failures kept as `xfail`): rules, parser, ledger tamper detection, agent recovery and approval gate, mocked Gemini retry/fallback, API | `tests/` |
 
 ### Measured, not claimed
 
 | Engine | Dev set (60) | Hold-out (20) | Money total right | Silent errors |
 |---|---|---|---|---|
 | Rule parser (no AI), measured 2026-11-15 | 100% | **60%** | 90% | 6 |
-| Gemini | run `python eval/run_eval.py --engine gemini` | | | |
+| Gemini | **Not measured yet:** the only attempted run fell back to the rule parser on 80/80 sentences. A number will be published only from a run with 0 fallbacks. | | | |
 
 Both sets are **synthetic** utterances written by the team, not field data. The hold-out set was written after the parser was frozen. The parser is perfect on what it was built for and weak on new phrasing, which is exactly why the AI layer exists. The app's *AI monitoring* screen reads these numbers from the evaluation output; nothing is typed in.
 
 > **Design principle:** the AI reads and talks. Every rupee, date and deadline is computed by deterministic rules code with a citation, and a human approves every money, legal or personal-data action.
 
 **Planned production additions:** WhatsApp Cloud API, Bhashini / AI4Bharat speech for more languages, GSP for GSTR-1/IFF and IMS, Account Aggregator, TReDS.
+
+## Proof, not claims: check it yourself
+
+Every claim above maps to a test you can run in about two minutes (Windows: `run.bat` does the same).
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest -q           # expected: 33 passed, 8 xfailed
+python eval/run_eval.py --engine rules
+```
+
+| Claim | Proved by |
+|---|---|
+| Changing a signed invoice is detected | `tests/test_ledger.py::test_chain_and_tamper_detection` |
+| Signatures are Ed25519 and verify | `tests/test_ledger.py::test_signatures_are_ed25519_and_verify` |
+| Payment due date never exceeds 45 days | `tests/test_rules.py::test_msmed_due_date_caps_at_45` |
+| Interest is 3× bank rate, compounded monthly | `tests/test_rules.py::test_interest_three_times_bank_rate_monthly_compound` |
+| Every rules result carries a citation | `tests/test_rules.py::test_every_result_has_citation` |
+| The agent recovers from a failed channel and waits for approval | `tests/test_agent.py::test_agent_recovers_from_channel_failure_and_waits_for_approval` |
+| A reminder the owner rejects is never sent | `tests/test_agent.py::test_agent_reject_keeps_reminder_unsent` |
+| Missing rate → a question, not a guess | `tests/test_parser.py::test_missing_rate_asks_instead_of_guessing` |
+| Bad AI output → retry → safe fallback | `tests/test_ai_mocked.py` (4 tests, Gemini mocked) |
+| What the parser still gets wrong | `tests/test_known_failures.py` (below) |
+
+### Known failures, kept on purpose
+
+All 20 hold-out sentences run as tests. The 8 the rule parser gets wrong are marked `xfail(strict=True)`: they document today's limits, and if a fix makes one pass, pytest fails until this list is updated.
+
+| ID | Sentence | What goes wrong |
+|---|---|---|
+| H003 | *jain ji ko ek darjan shirt 500 wali* | "one dozen" read as 1, not 12 |
+| H004 | *bansal ko 2 peti dabbe, ek peti mein 50, 20 rupaye ka ek* | packs × per-pack not multiplied |
+| H005 | *sharma ji ko kurta 50 piece rate four hundred* | English number words not read (asks a question instead) |
+| H009 | *gupta ji ko 50 kurta 400 wale minus 5 return* | returns not subtracted |
+| H010 | *sharma ji ko poune do sau ke 30 dupatte* | "poune do sau" (175) read as 200 |
+| H011 | *बंसल जी को सवा सौ डिब्बे बीस के* | "sava sau" (125) read as 100 |
+| H013 | *gupta retail 20 saree 800 aur sharma ji 10 kurta 400* | two buyers in one sentence merged |
+| H017 | *gupta ji ko bees saree aur bees dupatte, saree 900 dupatta 250* | rates listed after items mis-paired (asks a question) |
+
+6 of these 8 are **silent errors**: a wrong number with no question asked. That is why every draft is shown to the owner before it is issued, and why the AI layer exists.
 
 ## Simulated integrations (disclosed)
 
@@ -229,11 +313,33 @@ saajha/
 └── README.md
 ```
 
+## Course corrections (said publicly)
+
+This entry was **not shortlisted** for the Tech4Bharat 2026 finale. Below is what we got wrong or have not proved, stated here instead of hidden:
+
+1. **We removed numbers we had not measured.** Earlier pitch drafts had an owner survey, hours saved, rupees saved and a Gemini accuracy figure. None were measured, so all were taken out. Every number in this README is either from a linked public source or from a file this repo generates.
+2. **Field research has not started.** [docs/FIELD-RESEARCH.md](docs/FIELD-RESEARCH.md) is a plan, not findings. The problem section uses public reports until we have our own interviews.
+3. **The rule parser looked perfect and wasn't.** 100% on the set it was built on, 60% on sentences written afterwards. We now report both, and the failures are tests.
+4. **Gemini has not been measured yet.** The one attempted run fell back to the rule parser on all 80 sentences (an API-key problem), so its numbers were the parser's, not Gemini's. We will publish a Gemini number only from a run with zero fallbacks.
+5. **Overlap with existing work.** Billing apps (Vyapar, myBillBook, Khatabook) already make GST invoices; TReDS already discounts accepted invoices; the MSME ODR / Samadhaan portal already handles delayed-payment cases; GSTN's own IMS already does accept/reject. Saajha should not rebuild these. Its only new part is the link between them: a signed acceptance date that drives the 45-day clock, the reminders, the filing and the evidence. Where an existing tool does a step, Saajha should hand off to it.
+6. **The buyer-pays model is our biggest unproven bet.** If buyers will not pay, the fallbacks are a CA-paid or trade-association-paid plan. Buyer interviews come first in the field plan for this reason.
+7. **The 45-day rule has a known side effect** (some buyers avoid registered micro suppliers). Saajha makes paying on time easier for a willing buyer; it cannot stop a buyer who chooses to switch suppliers.
+8. **The brief asked for a team of four; this was built by one person.** Scope was cut to what one person could build and test; everything simulated is labelled.
+
 ## Team 
 
 | Name | College | Role |
 |---|---|---|
 | Amberneal Singh | Thapar University | Full Stack Developer |
+
+## Sources
+
+- Recordent, *Indian SME Receivables Report 2026*: [Telangana Today](https://telanganatoday.com/indian-msmes-face-mounting-delayed-payments-recordent-report-reveals) · [KNN India](https://knnindia.co.in/news/newsdetails/msme/delayed-payments-stretch-msme-cash-cycles-strain-working-capital-report)
+- Economic Survey 2025-26 on delayed payments: [The Week / PTI](https://www.theweek.in/wire-updates/business/2026/01/29/survey-flags-delayed-payment-challenge-for-msmes-suggests-expansion-of-cash-flow-based-lending.html) · [KNN India](https://knnindia.co.in/news/newsdetails/msme/economic-survey-flags-delayed-payments-lack-of-access-to-formal-credit-as-key-challenges-for-msmes)
+- India SME Forum on IMS cost: [ThePrint / ANI](https://theprint.in/ani-press-releases/msmes-cannot-afford-additional-rs-1-5-lakhs-per-year-as-cost-of-compliance-due-to-ims-india-sme-forum/2574836)
+- FISME on IMS: [PR Newswire](https://www.prnewswire.com/in/news-releases/msmes-facing-ims-challenge-fisme-302357112.html)
+- 45-day rule and order cancellations: [Business Today](https://www.businesstoday.in/india/story/i-t-clause-to-ensure-msmes-are-paid-on-time-causing-loss-of-business-report-428395-2024-05-06) · [The Hindu via PressReader](https://www.pressreader.com/india/the-hindu-erode-9WW6/20240331/283283167688647) · [Taxscan, Rajya Sabha discussion](https://www.taxscan.in/other-taxations/rajya-sabha-notes-impact-of-section-43bh-of-finance-act-2023-on-msme-payments-and-buyer-evasion-read-order-1449331) · [Punjab Dyers Association via AlchemPro](https://www.alchempro.com/news/textile-news/indian-textile-industry-faces-order-cancellations-due-to-payment-rule-293907-newsdetails.htm)
+- GST notices and compliance burden: [ThePrint opinion](https://theprint.in/opinion/how-gst-is-killing-small-businesses-with-inspector-raj-and-suffocating-compliance/861816) · [Business Today on UPI notices](https://www.businesstoday.in/india/story/hunting-small-guys-letting-off-ipl-dudes-startup-founder-slams-gst-notices-over-upi-485937-2025-07-23) · [KNN India on SBI Research](https://knnindia.co.in/news/newsdetails/economy/aggressive-tax-enforcement-may-undermine-gst-formalisation-gains-sbi)
 
 ## Disclaimer
 
